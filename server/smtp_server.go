@@ -22,6 +22,7 @@ import (
 	"github.com/microcosm-cc/bluemonday"
 	"heckel.io/ntfy/v2/metrics"
 	"heckel.io/ntfy/v2/model"
+	"heckel.io/ntfy/v2/user"
 )
 
 var (
@@ -137,6 +138,11 @@ func (s *smtpSession) Rcpt(to string, opts *smtp.RcptOptions) error {
 			parts := strings.Split(to, "+")
 			to = parts[0]
 			token = parts[1]
+		} else if i := strings.LastIndex(to, "-tk_"); i > 0 && user.ValidToken(to[i+1:]) {
+			// Some mail providers reject "+" in forwarding addresses, so also accept
+			// mytopic-tk_... (only if the suffix is a well-formed token)
+			token = to[i+1:]
+			to = to[:i]
 		}
 		if !topicRegex.MatchString(to) {
 			return errInvalidTopic
